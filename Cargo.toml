@@ -3,5 +3,5 @@ name = "chaikin"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
-eframe = "0.32.0"
+[dependencies] 
+macroquad = "0.4"

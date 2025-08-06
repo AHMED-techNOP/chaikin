@@ -1,8 +1,9 @@
-use crate::egui::ViewportId;
-use eframe::egui::{self, Color32, Stroke};
-use std::time::{Duration, Instant};
-// Define a 2D point structure
-//adds traits
+use macroquad::{
+    miniquad::window::{screen_size, set_window_position},
+    prelude::*,
+};
+
+// points struct
 #[derive(Clone, Copy, PartialEq)]
 struct Point {
     x: f32,
@@ -29,253 +30,203 @@ fn chaikin_step(points: &[Point]) -> Vec<Point> {
     new_points
 }
 
-// state
-struct ChaikinApp {
-    control_points: Vec<Point>,   // USER points
+// App state
+struct Model {
+    control_points: Vec<Point>, // USER points
     current_points: Vec<Point>, // in the start they are just a copy of the control point, Points used in current animation step
     iterations: usize,          // current Chaikin iteration
     max_iterations: usize,      //7
-    last_update: Option<Instant>, // second of last animation
-    step_duration: Duration,    //1s
+    last_update: f32,           // second of last animation
+    step_duration: f32,         //1s
     animating: bool,            // start or not
     error_message: Option<String>,
     dragging_point: Option<usize>, // Index of dragged point
 }
 
-//init the app empty point ,7 inter
-impl ChaikinApp {
-    fn new(_cc: &eframe::CreationContext<'_>) -> Self {
-        //_cc parameter is unused but required by eframe
-        ChaikinApp {
-            control_points: Vec::new(),
-            current_points: Vec::new(),
-            iterations: 0,
-            max_iterations: 7,
-            last_update: None,
-            step_duration: Duration::from_millis(1000), // 1 second per step
-            animating: false,
-            error_message: None,
-            dragging_point: None,
-        }
-    }
-
-    // start   animation
-    fn start_animation(&mut self) {
-        if self.control_points.is_empty() {
-            self.error_message = Some("No points drawn. Please add control points.".to_string());
-            return;
-        }
-        if self.control_points.len() == 1 {
-            self.current_points = self.control_points.clone(); //create a deep copy of a value// duplicating values
-            self.animating = false;
-            return;
-        }
-        self.current_points = self.control_points.clone();
-        self.iterations = 0;
-        self.animating = true;
-        self.last_update = Some(Instant::now());
-        self.error_message = None;
-    }
-
-    //bonus delete elem in the canvas
-    fn clear(&mut self) {
-        self.control_points.clear();
-        self.current_points.clear();
-        self.iterations = 0;
-        self.animating = false;
-        self.last_update = None;
-        self.error_message = None;
-        self.dragging_point = None;
+// window title and make the main async
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "chaikin algo".to_string(),
+        window_width: 800,
+        window_height: 600,
+        ..Default::default()
     }
 }
 
-impl eframe::App for ChaikinApp {
-    //Called each time the UI needs repainting
-    //update method  called repeatedly by eframe to handle input, update the state, and draw the ui
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // let input = ctx.input(|i| i.clone());
-        // let pointer = input.pointer;
+//   window_resizable: (), icon: (), platform: () }
+//cacroquad uses async/await for its event loop
+#[macroquad::main(window_conf)]
+async fn main() {
+    // / init the app state
 
-        // if pointer.button_down(PointerButton::Primary) {
-        //     println!("Primary mouse button is held down.");
-        // }
+    let mut model = Model {
+        control_points: Vec::new(),
+        current_points: Vec::new(),
+        iterations: 0,
+        max_iterations: 7,
+        last_update: 0.0,
+        step_duration: 1.0,
+        animating: false,
+        error_message: None,
+        dragging_point: None,
+    };
+    let monitor_size = screen_size();
+    let window_size = (800.0, 600.0);
+    set_window_position(
+        ((monitor_size.0 - window_size.0) / 2.0) as u32,
+        ((monitor_size.1 - window_size.1) / 2.0) as u32,
+    );
+    // Set window size
+    // request_new_screen_size(800.0, 600.0);
 
-        // if pointer.button_pressed(PointerButton::Primary) {
-        //     println!("Primary mouse button was just pressed.");
-        // }
-        //  input events
-        ctx.input(|i| {
-            if i.key_pressed(egui::Key::Enter) {
-                self.start_animation();
+    loop {
+        // Handle input
+        if is_key_pressed(KeyCode::Enter) {
+            if model.control_points.is_empty() {
+                model.error_message =
+                    Some("No points drawn. Please add control points.".to_string());
+            } else if model.control_points.len() == 1 {
+                model.current_points = model.control_points.clone(); //create a deep copy of a value// duplicating values
+                model.animating = false;
+            } else {
+                model.current_points = model.control_points.clone();
+                model.iterations = 0;
+                model.animating = true;
+                model.last_update = get_time() as f32;
+                model.error_message = None;
             }
-            // / close the window
-            if i.key_pressed(egui::Key::Escape) {
-                println!("hello from exist");
-                self.animating = false; // Stop animation
-                self.dragging_point = None;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                std::thread::sleep(std::time::Duration::from_millis(100));
-                std::process::exit(0);
-            }
-            //bonus
-            if i.key_pressed(egui::Key::C) {
-                self.clear();
-            }
-        
-        });
+        }
+        if is_key_pressed(KeyCode::Escape) {
+            println!("Escape key pressed, closing window");
+            std::process::exit(0);
+            //break;
+        }
+        //bonus
+        //reset the app state
+        if is_key_pressed(KeyCode::C) {
+            model.control_points.clear();
+            model.current_points.clear();
+            model.iterations = 0;
+            model.animating = false;
+            model.last_update = 0.0;
+            model.error_message = None;
+            model.dragging_point = None;
+        }
 
         // Handle mouse input for adding and dragging points
-        ctx.input(|i| {
-            //get current mouse position
-            let mouse_pos = i.pointer.latest_pos();
-            //if there is  apos mean mouse inside the canvas
-            if let Some(pos) = mouse_pos {
-                // Add new point on left-click (when not animating and not dragging)
-                if i.pointer.primary_clicked() && !self.animating && self.dragging_point.is_none() {
-                    self.control_points.push(Point { x: pos.x, y: pos.y });
-                    self.current_points = self.control_points.clone();
-                }
 
-                // bonus dragging //onmousedown in js and there is no animation
-                if i.pointer.primary_down() && !self.animating {
-                    if let Some(idx) = self.dragging_point {
-                        // Update the dragged point's position
-                        self.control_points[idx] = Point { x: pos.x, y: pos.y };
-                        self.current_points = self.control_points.clone();
-                    } else if i.pointer.primary_pressed() {
-                        // is true only for the single frame in which it clicked
-                        // Check if we're starting to drag a point
-                        for (idx, &point) in self.control_points.iter().enumerate() {
-                            let dist =
-                                ((point.x - pos.x).powi(2) + (point.y - pos.y).powi(2)).sqrt();
+        let mouse_pos = mouse_position();
+        // Add new point on left-click (when not animating and not dragging)
 
-                            if dist < 10.0 {
-                                //near a point by 10 pixels start dragging
-                                self.dragging_point = Some(idx);
-                                // / we found the point exist the loop
-                                break;
-                            }
-                        }
+        if is_mouse_button_pressed(MouseButton::Left)
+            && !model.animating
+            && model.dragging_point.is_none()
+        {
+            model.control_points.push(Point {
+                x: mouse_pos.0,
+                y: mouse_pos.1,
+            });
+            model.current_points = model.control_points.clone();
+        }
+        // bonus dragging //onmousedown in js and there is no animation
+        if is_mouse_button_down(MouseButton::Left) && !model.animating {
+            if let Some(idx) = model.dragging_point {
+                model.control_points[idx] = Point {
+                    x: mouse_pos.0,
+                    y: mouse_pos.1,
+                };
+                model.current_points = model.control_points.clone();
+            } else if is_mouse_button_pressed(MouseButton::Left) {
+                // is true only for the single frame in which it clicked
+                for (idx, &point) in model.control_points.iter().enumerate() {
+                    let dist =
+                        ((point.x - mouse_pos.0).powi(2) + (point.y - mouse_pos.1).powi(2)).sqrt();
+                    if dist < 10.0 {
+                        //near a point by 10 pixels start dragging
+                        model.dragging_point = Some(idx);
+                        // / we found the point exist the loop
+                        break;
                     }
-                } else {
-                    // stop dragging point onmouseup
-                    self.dragging_point = None;
                 }
             }
-        });
+        }
+        // stop dragging point onmouseup
+        if is_mouse_button_released(MouseButton::Left) {
+            model.dragging_point = None;
+        }
 
-        // Update animation
-        if self.animating && self.last_update.is_some() && self.iterations < self.max_iterations {
+        //animation
+        if model.animating && model.iterations < model.max_iterations {
+            let current_time = get_time() as f32;
             // if 1s is elapsed from the last animation
-            if self.last_update.unwrap().elapsed() >= self.step_duration {
-                self.current_points = chaikin_step(&self.current_points);
-                self.iterations += 1;
+            if current_time - model.last_update >= model.step_duration {
+                model.current_points = chaikin_step(&model.current_points);
+                model.iterations += 1;
                 //reset time to cueent animation time
-                self.last_update = Some(Instant::now());
-                if self.iterations >= self.max_iterations {
-                    self.animating = false;
-                    // init app and restart animation
-                    self.start_animation();
-                }
-                ctx.request_repaint();
-            }
-        }
-
-        // Draw
-        egui::CentralPanel::default().show(ctx, |ui| {
-            // Painting block
-            {
-                let painter = ui.painter();
-
-                // Draw control points
-                for &point in &self.control_points {
-                    painter.circle_stroke(
-                        egui::pos2(point.x, point.y),
-                        3.0,
-                        Stroke {
-                            width: 1.0,
-                            color: Color32::from_rgb(255, 255, 255),
-                        },
-                    );
-                }
-                //egui::Color32::from_rgb(247, 121, 75)
-                // Draw lines (or single point)
-                if self.current_points.len() == 1 {
-                    painter.circle_stroke(
-                        egui::pos2(self.current_points[0].x, self.current_points[0].y),
-                        3.0,
-                        Stroke {
-                            width: 1.0,
-                            //green color
-                            color: Color32::from_rgb(255, 255, 255),
-                        },
-                    );
-                    // painter.circle_filled(
-                    //     egui::pos2(self.current_points[0].x, self.current_points[0].y),
-                    //     5.0,
-                    //     egui::Color32::WHITE,
-                    // );
-                } else if self.current_points.len() >= 2 {
-                    let mut prev_point = self.current_points[0];
-                    for &point in &self.current_points[1..] {
-                        painter.line_segment(
-                            [
-                                egui::pos2(prev_point.x, prev_point.y),
-                                egui::pos2(point.x, point.y),
-                            ],
-                            //green color
-                            Stroke::new(1.0, egui::Color32::WHITE),
-                        );
-                        //update the prev point for next iteration
-                        prev_point = point;
+                model.last_update = current_time;
+                if model.iterations >= model.max_iterations {
+                    model.animating = false;
+                    if model.control_points.len() >= 2 {
+                        // init app and restart animation
+                        model.current_points = model.control_points.clone();
+                        model.iterations = 0;
+                        model.animating = true;
+                        model.last_update = current_time;
                     }
                 }
-            } // Painter goes out of scope here
-
-            // UI elements that require mutable access to ui
-            if let Some(msg) = &self.error_message {
-                ui.label(egui::RichText::new(msg).color(egui::Color32::RED));
             }
-
-            ui.label(format!(
-                "Iteration: {}/{}",
-                self.iterations, self.max_iterations
-            ));
-
-            if ui.button("Clear Canvas").clicked() {
-                self.clear();
-            }
-        });
-
-        // repaint on  dragging or animation
-        if self.animating || self.dragging_point.is_some() {
-            ctx.request_repaint();
         }
+
+        // Fill window background with solid color //Draw
+        clear_background(BLACK);
+
+        // Draw control points
+        for &point in &model.control_points {
+            draw_circle_lines(
+                point.x,
+                point.y,
+                5.0,
+                1.0,
+                Color::from_rgba(247, 121, 75, 255),
+            );
+            //            draw_circle(point.x, point.y, 5.0, Color::from_rgba(247, 121, 75, 255));
+        }
+
+        // Draw current points or line
+        if model.current_points.len() == 1 {
+            draw_circle(
+                model.current_points[0].x,
+                model.current_points[0].y,
+                5.0,
+                WHITE,
+            );
+        } else if model.current_points.len() >= 2 {
+            for i in 0..model.current_points.len() - 1 {
+                draw_line(
+                    model.current_points[i].x,
+                    model.current_points[i].y,
+                    model.current_points[i + 1].x,
+                    model.current_points[i + 1].y,
+                    2.0,
+                    WHITE,
+                );
+            }
+        }
+
+        //   iteration count
+        draw_text(
+            &format!("Iteration: {}/{}", model.iterations, model.max_iterations),
+            20.0,
+            40.0,
+            30.0,
+            WHITE,
+        );
+
+        // Draw error message
+        if let Some(msg) = &model.error_message {
+            draw_text(msg, 20.0, 80.0, 30.0, RED);
+        }
+        println!("wait for the next frame!!!");
+        next_frame().await;
     }
 }
-//immediate-mode GUI
-fn main() -> eframe::Result<()> {
-    let native_options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([800.0, 600.0]),
-        centered: true,
-        ..Default::default()
-    };
-    // let native_options = eframe::NativeOptions::default();
-    //start the app
-    eframe::run_native(
-        "chaikin",
-        native_options,
-        //allocate memory on the heap
-        //create a boxed closure (a function that can be passed around)
-        Box::new(|cc| Ok(Box::new(ChaikinApp::new(cc)))),
-        //creates a new instance of your application ChaikinApp struct
-        //eframe needs to own the application state and manage its lifetime. The Box ensures the state is stored on the heap
-    )
-}
-
-/*
-escape for exit after animation
-enter should start the drawing
-first and last point should stay in there places
-
-*/
