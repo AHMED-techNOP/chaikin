@@ -12,7 +12,6 @@ pub fn chaikin(points: &Vec<Point>) -> Vec<Point> {
     if points.len() < 3 {
         return points.clone();
     }
-    
     let mut a = Vec::new();
     a.push(points[0].clone());
     
@@ -29,7 +28,6 @@ pub fn chaikin(points: &Vec<Point>) -> Vec<Point> {
             p1.x * 0.25 + p2.x * 0.75,
             p1.y * 0.25 + p2.y * 0.75,
         );
-        
         a.push(q);
         a.push(r);
     }
