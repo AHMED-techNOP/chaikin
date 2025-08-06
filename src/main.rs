@@ -1,4 +1,4 @@
-use crate::egui::ViewportId;
+
 use eframe::egui::{self, Color32, Stroke};
 use std::time::{Duration, Instant};
 // Define a 2D point structure
@@ -12,9 +12,13 @@ struct Point {
 // Chaikin's algorithm to smooth a set of points
 fn chaikin_step(points: &[Point]) -> Vec<Point> {
     let mut new_points = Vec::new();
-    for i in 0..points.len() - 1 {
+    new_points.push(points[0]);
+    for i in 0..points.len() {
         let p1 = points[i];
-        let p2 = points[i + 1];
+        let mut p2 = points[i];
+        if i + 1 < points.len() {
+            p2 = points[i + 1];
+        }
         // add point 1/4
         new_points.push(Point {
             x: 0.75 * p1.x + 0.25 * p2.x,
@@ -26,6 +30,8 @@ fn chaikin_step(points: &[Point]) -> Vec<Point> {
             y: 0.25 * p1.y + 0.75 * p2.y,
         });
     }
+    new_points.push(points[points.len() - 1]);
+
     new_points
 }
 
@@ -40,6 +46,7 @@ struct ChaikinApp {
     animating: bool,            // start or not
     error_message: Option<String>,
     dragging_point: Option<usize>, // Index of dragged point
+    draw_line:bool ,
 }
 
 //init the app empty point ,7 inter
@@ -56,6 +63,7 @@ impl ChaikinApp {
             animating: false,
             error_message: None,
             dragging_point: None,
+            draw_line:false
         }
     }
 
@@ -104,24 +112,26 @@ impl eframe::App for ChaikinApp {
         //     println!("Primary mouse button was just pressed.");
         // }
         //  input events
-        ctx.input(|i| {
+        ctx.input(|i: &egui::InputState| {
+
             if i.key_pressed(egui::Key::Enter) {
+                self.draw_line = true;
                 self.start_animation();
+
             }
             // / close the window
             if i.key_pressed(egui::Key::Escape) {
                 println!("hello from exist");
-                self.animating = false; // Stop animation
-                self.dragging_point = None;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                std::thread::sleep(std::time::Duration::from_millis(100));
+                // self.animating = false; // Stop animation
+                // self.dragging_point = None;
+                // ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                // std::thread::sleep(std::time::Duration::from_millis(100));
                 std::process::exit(0);
             }
             //bonus
             if i.key_pressed(egui::Key::C) {
                 self.clear();
             }
-        
         });
 
         // Handle mouse input for adding and dragging points
@@ -215,7 +225,7 @@ impl eframe::App for ChaikinApp {
                     //     5.0,
                     //     egui::Color32::WHITE,
                     // );
-                } else if self.current_points.len() >= 2 {
+                } else if self.current_points.len() >= 2 && self.draw_line {
                     let mut prev_point = self.current_points[0];
                     for &point in &self.current_points[1..] {
                         painter.line_segment(
