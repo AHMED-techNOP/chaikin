@@ -42,7 +42,7 @@ async fn main() {
             for i in 0..pts.len() - 1 {
                 draw_line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, 2., WHITE);
             }
-            for p in &pts {
+            for p in &ss {
                 draw_circle_lines(p.x, p.y, 2., 1., WHITE);
             }
         }
