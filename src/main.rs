@@ -19,6 +19,8 @@ async fn main() {
         draw_text("Click left-button on the mouse to drop a point.", 20., 20., 20.0, WHITE);
         draw_text("Click Enter to start the animation.", 20., 40., 20.0, WHITE);
         draw_text("Click Space to clear the screen.", 20., 60., 20.0, WHITE);
+        draw_text(&format!("number of steps : {steps}"), 20., 660., 20.0, WHITE);
+        draw_text("Click Escape to exit", 20., 680., 20.0, WHITE);
 
         if is_mouse_button_pressed(MouseButton::Left) && !anim {
             let p1 = mouse_position();
