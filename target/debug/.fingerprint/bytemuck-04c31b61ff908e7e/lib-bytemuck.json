@@ -1,0 +1,1 @@
+{"rustc":12047664292709028906,"features":"[\"aarch64_simd\"]","target":15295123418435159834,"profile":13128880487065443600,"path":2031299369554645513,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/bytemuck-04c31b61ff908e7e/dep-lib-bytemuck"}}],"rustflags":[],"metadata":5417891915809776353,"config":2202906307356721367,"compile_kind":0}

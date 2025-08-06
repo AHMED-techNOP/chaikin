@@ -1,0 +1,9 @@
+[package]
+name = "chaikin"
+version = "0.1.0"
+edition = "2021"
+
+
+[dependencies]
+minifb = "0.26"
+tiny-skia = "0.10"
