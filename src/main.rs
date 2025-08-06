@@ -24,7 +24,7 @@ async fn main() {
 
         if is_mouse_button_pressed(MouseButton::Left) && !anim {
             let p1 = mouse_position();
-            pts.push(Point{ x: p1.0, y: p1.1 });
+            pts.push(Point::new( p1.0, p1.1 ));
         }
 
         if !anim {

@@ -4,7 +4,7 @@ pub struct Point {
     pub y: f32,
 }
 impl Point {
-    fn new(x: f32, y: f32) -> Self {
+    pub fn new(x: f32, y: f32) -> Self {
         Point { x, y }
     }
 }
