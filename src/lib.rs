@@ -3,14 +3,12 @@ pub struct Point {
     pub x: f32,
     pub y: f32,
 }
-
 impl Point {
     fn new(x: f32, y: f32) -> Self {
         Point { x, y }
     }
 }
-
-pub fn Chaikin(points: &Vec<Point>) -> Vec<Point> {
+pub fn chaikin(points: &Vec<Point>) -> Vec<Point> {
     if points.len() < 3 {
         return points.clone();
     }
@@ -35,7 +33,6 @@ pub fn Chaikin(points: &Vec<Point>) -> Vec<Point> {
         a.push(q);
         a.push(r);
     }
-    
     a.push(points[points.len()-1].clone());
     a
 }

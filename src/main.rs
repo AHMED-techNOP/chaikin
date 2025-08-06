@@ -2,7 +2,7 @@ use macroquad::prelude::*;
 use chaikin::* ;
 
 
-#[macroquad::main("Chaikin")]
+#[macroquad::main("chaikin")]
 
 
 async fn main() {
@@ -34,7 +34,7 @@ async fn main() {
             ss = pts.clone();
         }
 
-        if is_key_pressed(KeyCode::Enter) && pts.len() > 2 {
+        if is_key_pressed(KeyCode::Enter) && pts.len() > 1 && !anim {
             anim = true;
             now = get_time();
             steps = 0;
@@ -66,11 +66,10 @@ async fn main() {
                 now = get_time();
             } else {
                 now = get_time();
-                pts = Chaikin(&pts);
+                pts = chaikin(&pts);
                 steps += 1;
             }
         }
-
         next_frame().await;
     }
 }
