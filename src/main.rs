@@ -48,17 +48,14 @@ async fn main() {
                 draw_circle_lines(p.x, p.y, 2., 1., WHITE);
             }
         }
-
         if is_key_pressed(KeyCode::Space) {
             pts.clear();
             anim = false;
             steps = 0;
         }
-
         if is_key_pressed(KeyCode::Escape) {
             break;
         }
-
         if anim && pts.len() > 2 && get_time() - now >= 0.5 {
             if steps >= 7 {
                 pts = ss.clone();
